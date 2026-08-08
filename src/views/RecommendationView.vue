@@ -335,7 +335,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed,onBeforeMount } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -623,7 +623,8 @@ async function fetchRecommendation() {
   } catch (err) {
     console.error('Error obteniendo recomendación:', err)
     error.value = err.message
-  } finally {
+  }
+  finally{
     loading.value = false
   }
 }
@@ -724,9 +725,11 @@ const handleScroll = () => {
   scrolled.value = window.scrollY > 50
 }
 
+onBeforeMount(() =>{
+})
 onMounted(() => {
-  fetchRecommendation()
   window.addEventListener('scroll', handleScroll)
+  fetchRecommendation()
 })
 
 onUnmounted(() => {
