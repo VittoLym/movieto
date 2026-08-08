@@ -588,7 +588,7 @@ const mobileInfoCards = computed(() => {
 // ============================================
 
 function getToken() {
-  return localStorage.getItem('token') || sessionStorage.getItem('token') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMGE2ZDhkNi0wMjhlLTQwM2QtOTc0MC02YTRmMzdlOTZkNGUiLCJpYXQiOjE3ODU5NjE5NDksImV4cCI6MTc4NjU2Njc0OX0.opiEZ3cLud8fyBX7N-bRdL1vLRMP3dTZC7oZ9jbMV1M'
+  return localStorage.getItem('token') || sessionStorage.getItem('token')
 }
 
 function getAuthHeaders() {
