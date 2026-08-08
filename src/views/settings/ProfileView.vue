@@ -129,7 +129,7 @@ const draft = ref({ name: '' })
 // Fallback: avatar real del usuario (absoluto) o un avatar generado con sus iniciales
 const fallbackAvatarUrl = computed(() => {
   if (user.value?.avatar_url) {
-    return user.value.avatar_url.startsWith('http') ? user.value.avatar : `${BACKEND_ORIGIN}${user.value.avatar_url}`
+    return user.value.avatar_url.startsWith('http') ? user.value.avatar_url : `${BACKEND_ORIGIN}${user.value.avatar_url}`
   }
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.value?.name || 'U')}&background=b8000b&color=fff&size=128`
 })
@@ -157,9 +157,8 @@ async function onAvatarSelected(e) {
       const body = await res.json().catch(() => ({}))
       throw new Error(body.error || `Error ${res.status}`)
     }
-
     const data = await res.json() // { avatar: "/uploads/avatars/xxx.png" }
-    updateUser({ avatar_url: data.avatar }) // se propaga solo a toda la app + localStorage
+    updateUser({ avatar_url: data.avatarUrl }) // se propaga solo a toda la app + localStorage
   } catch (err) {
     avatarError.value = err.message
     avatarPreview.value = null

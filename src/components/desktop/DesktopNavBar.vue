@@ -39,8 +39,9 @@ const { user } = useAuth()
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api'
 const BACKEND_ORIGIN = API_BASE.replace(/\/api\/?$/, '')
 const fallbackAvatarUrl = computed(() => {
+  console.log(user.value)
   if (user.value?.avatar_url) {
-    return user.value.avatar_url.startsWith('http') ? user.value.avatar : `${BACKEND_ORIGIN}${user.value.avatar_url}`
+    return user.value.avatar_url.startsWith('http') ? user.value.avatar_url : `${BACKEND_ORIGIN}${user.value.avatar_url}`
   }
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(user.value?.name || 'U')}&background=b8000b&color=fff&size=128`
 })

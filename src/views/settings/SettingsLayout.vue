@@ -246,7 +246,7 @@ const currentSectionDescription = computed(() => {
 })
 const fallbackAvatarUrl = computed(() => {
   if (user.value?.avatar_url) {
-    return user.value.avatar_url.startsWith('http') ? user.value.avatar : `${BACKEND_ORIGIN}${user.value.avatar_url}`
+    return user.value.avatar_url.startsWith('http') ? user.value.avatar_url : `${BACKEND_ORIGIN}${user.value.avatar_url}`
   }
   return `https://ui-avatars.com/api/?name=${encodeURIComponent(user.value?.name || 'U')}&background=b8000b&color=fff&size=128`
 })
