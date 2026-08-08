@@ -6,7 +6,7 @@ const navItems = ref([
   { name: 'home', label: 'Home', icon: 'home', url: '/', active: false },
   { name: 'discover', label: 'Discover', icon: 'auto_awesome', url: '/recommendation', active: false },
   { name: 'library', label: 'Library', icon: 'layers', url: '/library', active: false },
-  { name: 'settings', label: 'Settings', icon: 'settings', url: '/settings', active: false }
+  { name: 'settings', label: 'Settings', icon: 'settings', url: '/settings', active: false },
 ])
 
 export function useNavigation() {
@@ -17,8 +17,16 @@ export function useNavigation() {
   const updateActiveFromRoute = () => {
     const currentPath = route.path
     navItems.value.forEach(item => {
-      item.active = item.url === currentPath.includes(item.url)
+      if(item.url == '/') {
+        item.active
+        return
+      }
+      item.active = currentPath.includes(item.url) 
     })
+    if(currentPath.includes('/login') ||currentPath.includes('/register')) {
+      navItems.value[3].active = true
+      navItems.value[0].active = false
+    }
   }
 
   // Función para setear activo manualmente
