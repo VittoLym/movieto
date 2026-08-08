@@ -53,7 +53,7 @@
             </div>
             <div>
               <p class="font-semibold text-sm text-on-surface">{{ userName }}</p>
-              <p class="text-xs text-secondary">Premium Member</p>
+              <p class="text-xs text-secondary">{{user ? 'Premium Member' : 'No Member yet'}}</p>
             </div>
           </div>
         </div>
@@ -114,16 +114,19 @@
               </div>
               <div>
                 <p class="font-semibold text-[15px] text-on-surface leading-tight">{{ userName }}</p>
-                <p class="text-[13px] text-secondary">Premium Member</p>
+                <p class="text-[13px] text-secondary">{{user ? 'Premium Member' : 'No Member yet'}}</p>
               </div>
             </div>
             <div>
               <div class="flex justify-between items-center mb-1.5">
                 <span class="text-[12px] font-medium text-secondary">Profile completion</span>
-                <span class="text-[12px] font-semibold text-primary">75%</span>
+                <span class="text-[12px] font-semibold text-primary">{{user ? '75%' : '0%'}}</span>
               </div>
               <div class="h-1.5 bg-surface-container-high rounded-full w-full overflow-hidden">
-                <div class="h-full bg-primary rounded-full w-3/4 shimmer-effect"></div>
+                <div 
+                  class="h-full rounded-full shimmer-effect  bg-primary"
+                  :class="{ 'w-3/4': userName !=='No user', 'w-0': userName =='No user' }"
+                ></div>
               </div>
             </div>
           </div>
@@ -163,7 +166,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUpdated } from 'vue'
 import { useAuth } from '../../composable/useAuth'
 const { user, logout } = useAuth()
 import { useRoute, useRouter } from 'vue-router'
@@ -261,6 +264,11 @@ onMounted(()=>{
     if(user.value){
         userName.value = user.value.name ?? 'No user'
     }
+})
+onUpdated(() =>{
+  if(!user.value){
+    userName.value = !user.value ? 'No user' : user.value.name 
+  }
 })
 </script>
 
