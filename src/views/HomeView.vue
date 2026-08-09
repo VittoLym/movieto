@@ -107,8 +107,10 @@ import MobileMovieCard from '../components/mobile/MobileMovieCard.vue'
 import DesktopMovieCard from '../components/desktop/DesktopMovieCard.vue'
 import DesktopGenreCard from '../components/desktop/DesktopGenreCard.vue'
 import HeroSection from '../components/shared/HeroSection.vue'
+import { getCached, setCached } from '../utils/homeCache'
 import { getToken } from '../services/api'
 
+const HERO_TTL_MS = 5 * 60 * 1000
 const router = useRouter()
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api'
 
@@ -136,6 +138,10 @@ const heroData = ref(null)
 const heroLoading = ref(true)
 const heroError = ref(null)
 
+function heroCacheKey() {
+  return `hero:${getToken() || 'anon'}`
+}
+
 function mapHero(raw) {
   return {
     id: raw.id,
@@ -148,12 +154,25 @@ function mapHero(raw) {
   }
 }
 
-async function fetchHero() {
+async function fetchHero({ force = false } = {}) {
+  const key = heroCacheKey()
+
+  if (!force) {
+    const cached = getCached(key)
+    if (cached) {
+      heroData.value = cached
+      heroLoading.value = false
+      heroError.value = null
+      return
+    }
+  }
   heroLoading.value = true
   heroError.value = null
   try {
     const raw = await apiGet('/movies/random')
-    heroData.value = mapHero(raw)
+    const mapped = mapHero(raw)
+    heroData.value = mapped
+    setCached(key, mapped, HERO_TTL_MS)
   } catch (err) {
     heroError.value = err.message
   } finally {
