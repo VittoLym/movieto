@@ -1,239 +1,109 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: 'Be Vietnam Pro', sans-serif;
-  background-color: #f9f9fb;
-  color: #1a1c1d;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
+@layer base {
+  html {
+    background-color: #FAFAFA;
+    color: #141416;
+    font-family: "DM Sans", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
 
-.font-display { 
-  font-family: 'Be Vietnam Pro', sans-serif; 
-}
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: #FAFAFA;
+    color: #141416;
+  }
 
-.material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-}
+  h1, h2, h3, h4 {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    text-wrap: balance;
+  }
 
-/* Estilos compartidos */
-.glass-card {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-}
-
-.hero-gradient {
-  background: linear-gradient(0deg, #f9f9fb 0%, rgba(249, 249, 251, 0.4) 50%, rgba(249, 249, 251, 0) 100%);
-}
-
-.glow-hover:hover {
-  box-shadow: 0 10px 25px rgba(184, 0, 11, 0.2);
-}
-
-::-webkit-scrollbar {
-  display: none;
-}
-
-/* Animaciones compartidas */
-@keyframes fadeInSlideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-stagger-item {
-  opacity: 0;
-  animation: fadeInSlideUp 0.6s ease-out forwards;
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.shimmer-badge {
-  background: linear-gradient(90deg, rgba(184, 0, 11, 0.2) 25%, rgba(184, 0, 11, 0.4) 50%, rgba(184, 0, 11, 0.2) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 3s infinite linear;
-}
-
-.reveal-on-scroll {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.reveal-on-scroll.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-@keyframes pulse-soft {
-  0%, 100% { transform: scale(1); box-shadow: 0 10px 25px rgba(184, 0, 11, 0.2); }
-  50% { transform: scale(1.02); box-shadow: 0 15px 35px rgba(184, 0, 11, 0.3); }
-}
-
-.pulse-interaction {
-  animation: pulse-soft 2s infinite ease-in-out;
-}
-
-/* Ken Burns Effect para desktop */
-@keyframes kenBurns {
-  0% { transform: scale(1); }
-  100% { transform: scale(1.1); }
-}
-
-.animate-ken-burns {
-  animation: kenBurns 20s ease-out forwards;
-}
-
-/* Staggered Entrance Animation para desktop */
-.stagger-in {
-  opacity: 0;
-  transform: translateY(30px);
-  animation: fadeInUp 0.8s cubic-bezier(0.21, 1.02, 0.73, 1) forwards;
-}
-
-@keyframes fadeInUp {
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  :focus-visible {
+    outline: 2px solid #B8000B;
+    outline-offset: 2px;
   }
 }
 
-/* Nav Link Animation para desktop */
-.nav-link {
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shimmer skeleton effect */
+.skeleton {
   position: relative;
+  overflow: hidden;
+  background-color: #EBEBEE;
 }
 
-.nav-link::after {
-  content: '';
+.skeleton::after {
+  content: "";
   position: absolute;
-  width: 0;
-  height: 2px;
-  bottom: -4px;
-  left: 0;
-  background-color: currentColor;
-  transition: width 0.3s ease;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    transparent 100%
+  );
+  animation: skeleton-shimmer 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.nav-link:hover::after {
-  width: 100%;
-}
-
-/* Card Shadow para desktop */
-.card-shadow {
-  box-shadow: 0px 4px 20px rgba(0,0,0,0.08);
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease, filter 0.4s ease;
-}
-
-.card-shadow:hover {
-  transform: translateY(-8px) scale(1.02);
-  box-shadow: 0px 12px 32px rgba(184, 0, 11, 0.15);
-}
-/* Estilos para MovieDetailView */
-.hero-gradient {
-  background: linear-gradient(to right, rgba(249, 249, 251, 1) 30%, rgba(249, 249, 251, 0.8) 50%, rgba(249, 249, 251, 0) 100%);
-}
-
-@media (max-width: 768px) {
-  .hero-gradient {
-    background: linear-gradient(to top, #f9f9fb 0%, rgba(249, 249, 251, 0.8) 40%, transparent 70%, rgba(249, 249, 251, 0.2) 100%);
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
   }
 }
 
-@keyframes ken-burns {
-  0% { transform: scale(1.0); }
-  100% { transform: scale(1.1); }
+/* Subtle modal / panel enter-leave */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-.ken-burns {
-  animation: ken-burns 20s ease-in-out infinite alternate;
-}
-
-@keyframes soft-pulse {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(184, 0, 11, 0.4); }
-  70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(184, 0, 11, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(184, 0, 11, 0); }
-}
-
-.animate-pulse-match {
-  animation: soft-pulse 3s infinite;
-}
-/* Estilo para items activos de navegación */
-.nav-item-active {
-  @apply text-primary font-bold;
-}
-
-.nav-item-active::after {
-  content: '';
-  position: absolute;
-  width: 100%;
-  height: 2px;
-  bottom: -4px;
-  left: 0;
-  background-color: #b8000b;
-}
-
-/* Mobile active style */
-.mobile-nav-active {
-  @apply text-primary font-bold bg-primary/5 rounded-xl px-4 py-1 shadow-sm;
-}
-
-.mobile-nav-active .material-symbols-outlined {
-  font-variation-settings: 'FILL' 1;
-}
-/* Glass Panel */
-.glass-panel {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Card Hover */
-.card-hover:hover {
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
-}
-
-.card-hover:active {
-  transform: translateY(-2px) scale(0.98);
-}
-
-/* Animaciones */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in-up {
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
-  animation: fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.delay-1 { animation-delay: 0.1s; }
-.delay-2 { animation-delay: 0.2s; }
-.delay-3 { animation-delay: 0.3s; }
-.delay-4 { animation-delay: 0.4s; }
-
-@keyframes gentle-pulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); }
+.dialog-enter-active,
+.dialog-leave-active {
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dialog-enter-from,
+.dialog-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
 }
 
-.hover-pulse:hover {
-  animation: gentle-pulse 2s infinite ease-in-out;
+/* Thin scrollbar for scrollable modal bodies */
+.clean-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.clean-scroll::-webkit-scrollbar-thumb {
+  background-color: #D4D4D8;
+  border-radius: 3px;
+}
+.clean-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

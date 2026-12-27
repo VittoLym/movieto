@@ -1,275 +1,441 @@
 <template>
-  <div class="bg-background text-on-surface font-body-md min-h-screen overflow-x-hidden">
-    <!-- Hero Section -->
-    <section class="relative h-[600px] md:h-[870px] w-full mt-16 overflow-hidden flex items-center">
-      <!-- Background Immersive Image -->
-      <div class="absolute inset-0 z-0 overflow-hidden">
-        <div 
-          class="w-full h-full bg-cover bg-center md:bg-right"
-          :class="isDesktop ? 'ken-burns' : ''"
-          :style="{ backgroundImage: `url('${movieData.backgroundImage}')` }"
-        ></div>
-        <div class="absolute inset-0 hero-gradient"></div>
-      </div>
-      
-      <!-- Content Overlay -->
-      <div class="relative z-10 px-4 md:px-16 max-w-4xl">
-        <div class="inline-flex items-center gap-2 px-3 py-1 bg-primary-container text-on-primary font-label-sm text-label-sm rounded-full mb-4 md:mb-6 uppercase tracking-wider animate-pulse-match">
-          <span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
-          {{ movieData.match }} Match para ti
-        </div>
-        <h1 class="font-display-lg text-3xl md:text-display-lg text-on-surface mb-3 md:mb-4">{{ movieData.title }}</h1>
-        <div class="flex flex-wrap items-center gap-2 md:gap-4 text-on-surface-variant font-label-sm text-label-sm mb-4 md:mb-6">
-          <span>{{ movieData.year }}</span>
-          <span class="w-1 h-1 bg-outline rounded-full"></span>
-          <span>{{ movieData.genre }}</span>
-          <span class="w-1 h-1 bg-outline rounded-full"></span>
-          <span class="border border-outline px-2 py-0.5 rounded">{{ movieData.rating }}</span>
-          <span class="w-1 h-1 bg-outline rounded-full"></span>
-          <span>{{ movieData.duration }}</span>
-        </div>
-        <p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-6 md:mb-10 leading-relaxed">
-          {{ movieData.synopsis }}
-        </p>
-        <div class="flex flex-wrap gap-3 md:gap-4">
-          <button class="bg-primary-container text-on-primary px-6 md:px-8 py-3 md:py-4 rounded-xl font-headline-md text-sm md:text-[18px] flex items-center gap-2 hover:scale-105 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/30 active:scale-95 transition-all duration-300 shadow-lg shadow-primary/20">
-            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
-            Ver Trailer
-          </button>
-          <button class="bg-surface-container-highest text-on-secondary-fixed-variant px-6 md:px-8 py-3 md:py-4 rounded-xl font-headline-md text-sm md:text-[18px] flex items-center gap-2 hover:bg-surface-variant hover:scale-105 hover:-translate-y-1 hover:shadow-lg active:scale-95 transition-all duration-300">
-            <span class="material-symbols-outlined">add</span>
-            Añadir a mi lista
-          </button>
-          <button class="bg-transparent border-2 border-outline/30 text-on-surface-variant px-6 md:px-8 py-3 md:py-4 rounded-xl font-headline-md text-sm md:text-[18px] flex items-center gap-2 hover:bg-surface-variant/50 hover:scale-105 hover:-translate-y-1 active:scale-95 transition-all duration-300" @click="handleTryAgain">
-            <span class="material-symbols-outlined">refresh</span>
-            Probar otra vez
-          </button>
-        </div>
-      </div>
-    </section>
+  <div class="mx-auto max-w-6xl px-4 md:px-8 pt-8 md:pt-10 pb-12">
+    <!-- Loading skeleton -->
+    <MovieDetailSkeleton v-if="loading" />
 
-    <!-- Information Grid Section -->
-    <main class="px-4 md:px-16 py-8 md:py-12 bg-surface">
-      <div class="grid grid-cols-12 gap-4 md:gap-8">
-        <!-- Left Column: Details -->
-        <div class="col-span-12 lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
-          <!-- Director Card -->
-          <div class="reveal col-span-1 bg-surface-container-lowest p-4 md:p-6 rounded-2xl shadow-[0px_4px_20px_rgba(0,0,0,0.08)] group cursor-default hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
-            <h3 class="font-label-sm text-label-sm text-outline uppercase mb-3 md:mb-4 tracking-widest">Director</h3>
-            <div class="flex items-center gap-3 md:gap-4">
-              <div class="w-12 h-12 md:w-16 md:h-16 rounded-full overflow-hidden bg-surface-variant">
-                <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" :alt="movieData.director" :src="movieData.directorImage" />
-              </div>
-              <div>
-                <p class="font-headline-md text-base md:text-[20px] text-on-surface">{{ movieData.director }}</p>
-                <p class="text-on-surface-variant text-[10px] md:text-label-sm">{{ movieData.directorMovies }}</p>
-              </div>
-            </div>
+    <!-- Error / Not Found / Offline state -->
+    <div v-else-if="error" class="max-w-xl mx-auto py-8">
+      <ApiStatePanel
+        :variant="error.kind === 'not_found' ? 'not-found' : error.kind === 'network' ? 'offline' : error.kind === 'timeout' ? 'timeout' : 'error'"
+        :title="errorTitle"
+        :description="error.message"
+        primary-label="Reintentar"
+        secondary-label="Volver a mi lista"
+        @primary="fetchAll"
+        @secondary="router.push('/')"
+      />
+    </div>
+
+    <!-- Populated movie detail -->
+    <div v-else-if="movie" class="space-y-12">
+      <!-- Back link -->
+      <router-link
+        to="/"
+        class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        Volver a mi lista
+      </router-link>
+
+      <!-- Main two-column split -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <!-- Poster -->
+        <div class="md:col-span-4 lg:col-span-3">
+          <div class="w-44 sm:w-52 md:w-full">
+            <MoviePoster :src="movie.posterUrl" :title="movie.title" :year="movie.year" />
           </div>
+        </div>
 
-          <!-- Match Reason Card -->
-          <div class="reveal col-span-1 bg-primary/5 p-4 md:p-6 rounded-2xl border border-primary/10 shadow-[0px_4px_20px_rgba(0,0,0,0.05)] hover:-translate-y-2 hover:shadow-xl transition-all duration-300">
-            <h3 class="font-label-sm text-label-sm text-primary uppercase mb-3 md:mb-4 tracking-widest">¿Por qué este Match?</h3>
-            <p class="text-on-surface-variant text-sm md:text-base leading-relaxed">
-              Basado en tu interés por <span class="font-bold text-on-surface">"{{ movieData.basedOn }}"</span> y {{ movieData.basedOnReason }}. Esta película combina precisión científica con un núcleo emocional profundo.
+        <!-- Info + Personal Note Form -->
+        <div class="md:col-span-8 lg:col-span-9 space-y-8">
+          <div class="space-y-3">
+            <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-tight text-ink">
+              {{ movie.title }}
+            </h1>
+
+            <!-- Unboxed inline metadata -->
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-secondary">
+              <span v-if="movie.year" class="font-mono tabular-nums">{{ movie.year }}</span>
+              <span v-if="movie.year && movie.duration" aria-hidden="true">·</span>
+              <span v-if="movie.duration" class="font-mono tabular-nums">{{ movie.duration }}</span>
+              <span v-if="(movie.year || movie.duration) && movie.genres?.length" aria-hidden="true">·</span>
+              <span v-if="movie.genres?.length">{{ movie.genres.join(', ') }}</span>
+              <span v-if="movie.avgRating" aria-hidden="true">·</span>
+              <span v-if="movie.avgRating" class="font-mono tabular-nums text-ink font-medium">
+                {{ movie.avgRating.toFixed(1) }}/10 promedio
+              </span>
+            </p>
+
+            <p v-if="movie.director" class="text-sm text-ink-secondary">
+              Dirección: <span class="text-ink font-medium">{{ movie.director }}</span>
+            </p>
+
+            <p class="pt-1 text-base leading-relaxed text-ink-secondary max-w-2xl">
+              {{ movie.overview || 'Sin sinopsis cargada para esta película.' }}
             </p>
           </div>
 
-          <!-- Reparto Section -->
-          <div class="reveal col-span-1 md:col-span-2 mt-2 md:mt-4">
-            <h3 class="font-label-sm text-label-sm text-outline uppercase mb-4 md:mb-6 tracking-widest px-2">Reparto Principal</h3>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4">
-              <div v-for="actor in movieData.cast" :key="actor.name" 
-                class="bg-surface-container-lowest p-3 md:p-4 rounded-xl flex flex-col items-center text-center shadow-sm hover:shadow-lg hover:-translate-y-2 transition-all duration-300 group cursor-pointer">
-                <div class="w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden mb-2 md:mb-3 border-2 border-transparent group-hover:border-primary transition-all duration-300">
-                  <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" :alt="actor.name" :src="actor.image" />
-                </div>
-                <p class="font-bold text-on-surface text-xs md:text-sm">{{ actor.name }}</p>
-                <p class="text-on-surface-variant text-[10px] md:text-[12px]">{{ actor.character }}</p>
-              </div>
+          <!-- Personal Note Editor (Core Feature: Vista/Por ver + Puntaje + Comentario) -->
+          <section class="border-t border-line pt-7 max-w-2xl space-y-5">
+            <div class="flex items-baseline justify-between gap-4">
+              <h2 class="font-display text-lg font-semibold text-ink">Tu nota personal</h2>
+              <span v-if="inUserList" class="text-xs font-medium text-status-ok">
+                Guardada en tu lista
+              </span>
             </div>
+
+            <div
+              v-if="!isAuthenticated"
+              class="rounded-md border border-line bg-surface p-5 text-sm text-ink-secondary flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <p>Iniciá sesión para marcarla como vista o por ver, darle un puntaje y escribir tu comentario.</p>
+              <router-link
+                to="/login"
+                class="inline-flex min-h-[40px] items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
+              >
+                Iniciar sesión
+              </router-link>
+            </div>
+
+            <form v-else class="space-y-5" @submit.prevent="saveNote">
+              <!-- Estado -->
+              <div class="grid grid-cols-2 gap-1 rounded-md bg-surface-muted p-1 max-w-xs">
+                <button
+                  type="button"
+                  class="min-h-[38px] rounded text-sm font-medium transition-colors"
+                  :class="form.status === 'watched' ? 'bg-surface text-ink shadow-sm' : 'text-ink-secondary hover:text-ink'"
+                  @click="form.status = 'watched'"
+                >
+                  Vista
+                </button>
+                <button
+                  type="button"
+                  class="min-h-[38px] rounded text-sm font-medium transition-colors"
+                  :class="form.status === 'watchlist' ? 'bg-surface text-ink shadow-sm' : 'text-ink-secondary hover:text-ink'"
+                  @click="form.status = 'watchlist'"
+                >
+                  Por ver
+                </button>
+              </div>
+
+              <!-- Puntaje 1–10 -->
+              <div v-if="form.status === 'watched'" class="space-y-2">
+                <div class="flex items-baseline justify-between">
+                  <span class="text-xs font-medium text-ink-secondary">Puntaje</span>
+                  <span class="font-mono text-sm font-semibold tabular-nums text-ink">
+                    {{ form.rating ? `${form.rating} / 10` : 'Sin puntaje' }}
+                  </span>
+                </div>
+                <div class="grid grid-cols-10 gap-1" role="radiogroup" aria-label="Puntaje de 1 a 10">
+                  <button
+                    v-for="score in 10"
+                    :key="score"
+                    type="button"
+                    role="radio"
+                    :aria-checked="form.rating === score"
+                    class="min-h-[40px] rounded-md border font-mono text-sm font-medium tabular-nums transition-colors"
+                    :class="
+                      form.rating === score
+                        ? 'border-accent bg-accent text-white'
+                        : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-ink'
+                    "
+                    @click="form.rating = form.rating === score ? null : score"
+                  >
+                    {{ score }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Comentario -->
+              <div>
+                <label for="detail-comment" class="block text-xs font-medium text-ink-secondary mb-1.5">
+                  {{ form.status === 'watched' ? 'Tu comentario' : 'Nota personal' }}
+                </label>
+                <textarea
+                  id="detail-comment"
+                  v-model="form.comment"
+                  rows="4"
+                  maxlength="1000"
+                  :placeholder="form.status === 'watched' ? '¿Qué te pareció la película?' : '¿Por qué querés verla?'"
+                  class="w-full resize-none rounded-md border border-line bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
+                ></textarea>
+              </div>
+
+              <!-- Save error -->
+              <div
+                v-if="saveError"
+                class="rounded-md border border-status-err/25 bg-status-err-soft px-3.5 py-2.5 text-xs text-status-err"
+                role="alert"
+              >
+                {{ saveError }}
+              </div>
+
+              <!-- Actions -->
+              <div class="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  :disabled="saving"
+                  class="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md bg-accent px-5 py-2 text-sm font-medium text-white hover:bg-accent-hover transition-colors disabled:opacity-50"
+                >
+                  <span v-if="saving" class="h-3.5 w-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+                  <span>{{ saving ? 'Guardando...' : inUserList ? 'Actualizar nota' : 'Guardar en mi lista' }}</span>
+                </button>
+
+                <template v-if="inUserList">
+                  <button
+                    v-if="!confirmRemove"
+                    type="button"
+                    class="min-h-[40px] rounded-md border border-line bg-surface px-4 py-2 text-sm font-medium text-ink-secondary hover:text-status-err hover:border-status-err/40 transition-colors"
+                    @click="confirmRemove = true"
+                  >
+                    Quitar
+                  </button>
+                  <div v-else class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      :disabled="removing"
+                      class="min-h-[40px] rounded-md bg-status-err px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                      @click="removeNote"
+                    >
+                      {{ removing ? 'Quitando...' : 'Confirmar' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="min-h-[40px] rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink-secondary hover:text-ink"
+                      @click="confirmRemove = false"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </template>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      <!-- Community Comments / Reviews -->
+      <section class="border-t border-line pt-10 max-w-3xl space-y-5">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 class="font-display text-lg font-semibold text-ink">
+            Comentarios
+            <span v-if="!reviewsLoading && !reviewsError && reviews.length" class="ml-1 font-mono text-sm font-normal tabular-nums text-ink-muted">
+              ({{ reviews.length }})
+            </span>
+          </h2>
+        </div>
+
+        <!-- Reviews Skeleton -->
+        <div v-if="reviewsLoading" class="divide-y divide-line border-t border-line" aria-busy="true">
+          <div v-for="n in 3" :key="n" class="py-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="h-3.5 w-32 rounded skeleton"></div>
+              <div class="h-3.5 w-12 rounded skeleton"></div>
+            </div>
+            <div class="h-3.5 w-full rounded skeleton"></div>
+            <div class="h-3.5 w-3/4 rounded skeleton"></div>
           </div>
         </div>
 
-        <!-- Right Column: Sidebar / Similar -->
-        <div class="reveal col-span-12 lg:col-span-4 flex flex-col gap-4 md:gap-8">
-          <div class="bg-surface-container-low p-4 md:p-8 rounded-2xl md:rounded-3xl h-full border border-surface-variant/50">
-            <h3 class="font-label-sm text-label-sm text-outline uppercase mb-4 md:mb-8 tracking-widest">Títulos Similares</h3>
-            <div class="flex flex-col gap-4 md:gap-6">
-              <div v-for="similar in movieData.similar" :key="similar.title" 
-                class="flex gap-3 md:gap-4 group cursor-pointer">
-                <div class="w-20 h-28 md:w-24 md:h-36 rounded-xl overflow-hidden shadow-lg flex-shrink-0 group-hover:scale-105 group-hover:shadow-primary/20 group-hover:shadow-2xl transition-all duration-300">
-                  <img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" :alt="similar.title" :src="similar.image" />
-                </div>
-                <div class="flex flex-col justify-center">
-                  <p class="font-bold text-on-surface text-sm md:text-base group-hover:text-primary transition-colors duration-300">{{ similar.title }}</p>
-                  <p class="text-on-surface-variant text-xs md:text-sm mb-1 md:mb-2">{{ similar.genre }}</p>
-                  <div class="flex items-center gap-1 text-primary text-[12px] md:text-[14px]">
-                    <span class="material-symbols-outlined text-[14px] md:text-[16px]" style="font-variation-settings: 'FILL' 1;">star</span>
-                    <span>{{ similar.rating }}</span>
-                  </div>
-                </div>
+        <!-- Reviews Error -->
+        <ApiStatePanel
+          v-else-if="reviewsError"
+          compact
+          :variant="reviewsError.kind === 'network' ? 'offline' : 'error'"
+          title="No se pudieron cargar los comentarios"
+          :description="reviewsError.message"
+          primary-label="Reintentar"
+          @primary="fetchReviews"
+        />
+
+        <!-- Empty reviews -->
+        <p v-else-if="reviews.length === 0" class="text-sm text-ink-muted py-4 border-t border-line">
+          Todavía no hay comentarios para esta película.
+        </p>
+
+        <!-- Populated reviews -->
+        <div v-else class="divide-y divide-line border-t border-line">
+          <article v-for="rev in reviews" :key="rev.id" class="py-5 space-y-1.5">
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex items-center gap-2 text-sm">
+                <span class="font-medium text-ink">{{ rev.author }}</span>
+                <span v-if="rev.createdAt" aria-hidden="true" class="text-line-strong">·</span>
+                <span v-if="rev.createdAt" class="text-xs text-ink-muted font-mono tabular-nums">
+                  {{ formatDate(rev.createdAt) }}
+                </span>
               </div>
+              <span v-if="rev.rating !== null" class="font-mono text-sm font-semibold tabular-nums text-ink">
+                {{ rev.rating }}<span class="text-ink-muted font-normal">/10</span>
+              </span>
             </div>
-            <button class="w-full mt-6 md:mt-10 py-2 md:py-3 rounded-xl border border-primary/20 text-primary font-bold hover:bg-primary hover:text-white hover:scale-105 transition-all duration-300">
-              Explorar más como este
-            </button>
-          </div>
+            <p v-if="rev.comment" class="text-sm leading-relaxed text-ink-secondary">
+              {{ rev.comment }}
+            </p>
+          </article>
         </div>
-      </div>
-    </main>
+      </section>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuth } from '@/composable/useAuth'
+import { useToast } from '@/composable/useToast'
+import { libraryApi, moviesApi } from '@/services/api'
+import MoviePoster from '@/components/ui/MoviePoster.vue'
+import MovieDetailSkeleton from '@/components/ui/MovieDetailSkeleton.vue'
+import ApiStatePanel from '@/components/ui/ApiStatePanel.vue'
 
+const route = useRoute()
 const router = useRouter()
-const isDesktop = ref(window.innerWidth >= 768)
+const { isAuthenticated } = useAuth()
+const toast = useToast()
 
-// Nav Links Desktop
-const navLinks = ref([
-  { name: 'home', label: 'Home', path: '/', active: false },
-  { name: 'discover', label: 'Discover', path: '/recommendation', active: false },
-  { name: 'library', label: 'Library', path: '/library', active: false },
-  { name: 'settings', label: 'Settings', path: '/settings', active: false }
-])
+const movie = ref(null)
+const loading = ref(true)
+const error = ref(null)
 
-// Mobile Nav Items
-const mobileNavItems = ref([
-  { name: 'home', icon: 'home', label: 'Home', path: '/', active: false },
-  { name: 'discover', icon: 'auto_awesome', label: 'Discover', path: '/recommendation', active: false },
-  { name: 'library', icon: 'layers', label: 'Library', path: '/library', active: false },
-  { name: 'settings', icon: 'settings', label: 'Settings', path: '/settings', active: false }
-])
+const reviews = ref([])
+const reviewsLoading = ref(true)
+const reviewsError = ref(null)
 
-// Movie Data
-const movieData = ref({
-  title: 'Interstellar: El Viaje',
-  year: '2014',
-  genre: 'Ciencia Ficción',
-  rating: 'PG-13',
-  duration: '2h 49m',
-  match: '98%',
-  synopsis: 'Un grupo de científicos y exploradores, encabezados por Cooper, se embarcan en un viaje espacial para encontrar un nuevo hogar para la humanidad. A través de un agujero de gusano, desafiarán las leyes del tiempo y el espacio en la misión más importante de la historia.',
-  backgroundImage: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCpK0h_uf5AeEUkSPMQKIDxDRmbC7UgG_QWbZIRRtmuXFAydotnQObjsQ72Stoxiy_RaephzbLslfTcvRKuzL8ilPVKX-NKCXt-Mh0WP83Q3ECCJqBDfIIWrbdrYo5_Mz8qllvbaBUUHshl0_-dXuksDHeqdLAJ1PdGOPjwXAz188yNzcFtuZgy7EhGg11j-TWUDhWpcpdBrwlPM-9R5boVsndr1NxG9sES---2GRXbZbPNsEjP4XAv',
-  director: 'Christopher Nolan',
-  directorImage: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCgYM5rgYURxIIRDM-E-Q1BRVV2J5VTiT-NteGxWCbFVYTCMXPrSHRN2t5buzKNVBNeJ257WAILOj9Yo_fll50rDGzusNdo8RAhwKwvLxSJBUp62IJFGxvGGhRvSSOR8j5Z9pI0EMOXEYMyTp-ESj1txXYnRQlJH_J_V6RqeyRBtguDag9JA18OHF3h8UfrkCSkdNlfzUHDwSqJ9UzgbiMCidjIuqvEnSzi94k3ZJ8wzTHi_w2qt21q',
-  directorMovies: 'Inception, Dunkirk, Tenet',
-  basedOn: 'The Martian',
-  basedOnReason: 'documentales sobre el espacio profundo',
-  cast: [
-    { name: 'Matthew McConaughey', character: 'Cooper', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCcn8sU-7OFRvTI1GknoXFMZwbl36sGbChERiPV_ozx63no07b2uKxx-TvrhuEtw6K3KnPfrhWJ_cna7TtRyNb9kPQr9NCa_Mi79NllD6F1zxfGuCvfqejbUmRTb6wB4rjA2XpZAhmh70oxoiyv-SNw4FtfaJL8IT4I1l9_UmfrzRmpWLOQmlz7gvBxLC90xd8Bu-QHo0tsJ6PjokNBOR1l9y9V3Vf0Ssv42GE9H8qpId5FtO_OZrIu' },
-    { name: 'Anne Hathaway', character: 'Brand', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDXcMj7cRQxv_6pIf6qH7MLQuPfS2dZD6jX05_ambynIOnCfnqiaNsfNSu8Sl_X-nuMMAffyLYLqZtlFH8BQYOa0ZuMgFHXtV0xznlSHgHAEKC10-7ph9W20AKsyPouQHnxDMmhtyhNUtXbZXfYlfTaZnhTzepkZSH3ybiA-BDJHcqVTJB_hjOXK1MlcP-mQ-oRb0SNEGrIYS1Yoqg38--Q04tdbub1S4MYjmx1WA9aaOCKp7MOtDm2' },
-    { name: 'Michael Caine', character: 'Prof. Brand', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAAlIjG9irVDD6LkbPkYK2qwlURzrMcjSSPMCx4JfIJ5l6_W2XutZqY1hkQ_BGn5YS3F-IRaURWagGMyRd255pAi5FZQOu_nvnBsNIWrAwiHa3EyD0I2OxW1x87WbmLmU7M4rQdC9BjTUy6asuQvAt87iTyfORwXsaSYc46ZrgDjxB7btB4V6Nq19nTZvx0n-jgkQRnuYlVeOIKHARuubezH644WgMQk2uu0q4doTZeKWfBDrPjh1z-' },
-    { name: 'Jessica Chastain', character: 'Murph', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC1RtXmRhL6XyGN6cEKApcZCbq8XLtOv4xLh6LJK-9r90jAmP9OeE7UNbxlr4twkOAnqrT-GFScYY0YeHhOwRcQ1EKhwKVdYyQBpBag_ReXqKwb6dDsyOf3SMjjOOmSYyitaKN2vpE-rG1e_HT9xrVh3MvTIfHcm-LH8-z9jIKrQqXljtBNfV0r5ZbqPpECzoEv6IyK6mddY7lwLJzz9OvrMz06JXFdlMPSxyHAfr1Elh8d2LaMivGQ' }
-  ],
-  similar: [
-    { title: 'The Martian', genre: 'Aventura, Drama', rating: '8.0', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuA4mPBdU_nnNxn5sBsAGIO8eOjisz43cJYcUPFPtDkP9Ja9rPzoj613iQbWUbgqruG2e5fFChlntwXtt-Pg36TiYTNNKIBTkGsG2y_NTqpDB8D5AKPt85ExtlOkhWBek6--FTcvbPr-dDs62yenAvpC83bm0ZXBonJpJZSHMN0dKIZNmbRBM60uUQ-HsD556cUZINXOheKWmud-i6dl_2Z0DUTZxBL603AA7_VLfvNgBvKlk82-lPwY' },
-    { title: 'Gravity', genre: 'Sci-Fi, Thriller', rating: '7.7', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAdsP53oatjV8tRzN7bIBomfs5BSCmLTKN8_AT9unDxYoPHETx6ApqiI3A9w23ANZ-YmOAodUhI1WefAlumw_VYYnNeKvoea1lEfsnx5ixDPOvWoVL6A-y6s_lckhh13C0YpnaNOqbY1tHtcQFWgX0lqVuYz-FkbdcmJ4iTfD1Bplhj15jjqVRdVsxsCR-eJtmF7UTgT7t5ortqTmI3MhKbG9_p82JANGpDja503wCQ6t4wH2Cez6O2' },
-    { title: 'Ad Astra', genre: 'Drama, Misterio', rating: '6.5', image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCVRnB6pDLA38QZJUYySWd3PyIgaMPq_NxYjGwmZt_7QMb5zdv_EVf3Jv0qGMm9xqMgCU1y2prbe6nxAIaQ5k_P0aFv8ZwoNOyfXwaVIkXRqkf3KTcl43wfzTNhiZ7yQbJnq011MSEMyApKF0xVkiAftR7QdruVmtywdc-FOtzip8HjIGA--UeGtzNVaNGUvEgcnRiy2wyENkV9xNvqU2bOq78XjjpgrELJ-yXm-HBp5EIQvJFpCwKX' }
-  ]
+const inUserList = ref(false)
+const form = ref({
+  status: 'watched',
+  rating: null,
+  comment: '',
+})
+const saving = ref(false)
+const saveError = ref('')
+const confirmRemove = ref(false)
+const removing = ref(false)
+
+const errorTitle = computed(() => {
+  if (!error.value) return ''
+  switch (error.value.kind) {
+    case 'not_found':
+      return 'No encontramos esta película'
+    case 'timeout':
+      return 'El servidor tardó demasiado en responder'
+    case 'network':
+      return 'No se pudo cargar la ficha'
+    default:
+      return 'Error al comunicarse con la API'
+  }
 })
 
-// Methods
-const setActiveLink = (name) => {
-  navLinks.value.forEach(item => {
-    item.active = item.name === name
-  })
+function formatDate(value) {
+  try {
+    return new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value))
+  } catch {
+    return ''
+  }
 }
 
-const setActiveMobile = (name) => {
-  mobileNavItems.value.forEach(item => {
-    item.active = item.name === name
-  })
-}
-
-const handleTryAgain = () => {
-  window.location.reload()
-}
-
-// Handle resize
-const handleResize = () => {
-  isDesktop.value = window.innerWidth >= 768
-}
-
-onMounted(() => {
-  window.addEventListener('resize', handleResize)
-  
-  // Scroll Reveal Implementation
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('active')
+async function fetchMovie() {
+  loading.value = true
+  error.value = null
+  try {
+    const data = await moviesApi.getById(route.params.id)
+    movie.value = data
+    if (data?.rating !== null || data?.comment || data?.status === 'watched') {
+      inUserList.value = Boolean(data?.entryId && data?.entryId !== data?.id) || data?.rating !== null || Boolean(data?.comment)
+      form.value = {
+        status: data.status || 'watched',
+        rating: data.rating ?? null,
+        comment: data.comment || '',
       }
-    })
-  }, { threshold: 0.1 })
-
-  document.querySelectorAll('.reveal').forEach(el => {
-    revealObserver.observe(el)
-  })
-
-  // Dynamic Header Styling on Scroll
-  const handleScroll = () => {
-    const header = document.querySelector('header')
-    if (window.scrollY > 50) {
-      header?.classList.add('shadow-xl')
-      header?.classList.add('bg-white/95')
-      header?.classList.remove('bg-surface/80')
-    } else {
-      header?.classList.remove('shadow-xl')
-      header?.classList.remove('bg-white/95')
-      header?.classList.add('bg-surface/80')
     }
+  } catch (err) {
+    error.value = err
+  } finally {
+    loading.value = false
   }
+}
 
-  window.addEventListener('scroll', handleScroll)
-})
+async function fetchUserStatus() {
+  if (!isAuthenticated.value) return
+  try {
+    const list = await libraryApi.getWatchlist()
+    const match = list.find((item) => String(item.id) === String(route.params.id))
+    if (match) {
+      inUserList.value = true
+      form.value = {
+        status: match.status || 'watched',
+        rating: match.rating ?? null,
+        comment: match.comment || '',
+      }
+    }
+  } catch {
+    // Non-blocking: movie detail stays visible even if watchlist sync fails
+  }
+}
 
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize)
-})
+async function fetchReviews() {
+  reviewsLoading.value = true
+  reviewsError.value = null
+  try {
+    reviews.value = await moviesApi.getReviews(route.params.id)
+  } catch (err) {
+    reviewsError.value = err
+  } finally {
+    reviewsLoading.value = false
+  }
+}
+
+async function fetchAll() {
+  await Promise.all([fetchMovie(), fetchUserStatus(), fetchReviews()])
+}
+
+async function saveNote() {
+  if (!movie.value || !isAuthenticated.value) return
+  saving.value = true
+  saveError.value = ''
+  try {
+    if (inUserList.value) {
+      await libraryApi.updateEntry(movie.value.id, {
+        status: form.value.status,
+        rating: form.value.rating,
+        comment: form.value.comment,
+      })
+    } else {
+      await libraryApi.saveEntry({
+        movieId: movie.value.id,
+        status: form.value.status,
+        rating: form.value.rating,
+        comment: form.value.comment,
+      })
+      inUserList.value = true
+    }
+    toast.show(form.value.status === 'watched' ? 'Nota guardada como vista' : 'Guardada en Por ver')
+    fetchReviews()
+  } catch (err) {
+    saveError.value = err.message || 'No se pudo guardar tu nota.'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removeNote() {
+  if (!movie.value) return
+  removing.value = true
+  saveError.value = ''
+  try {
+    await libraryApi.removeEntry(movie.value.id)
+    inUserList.value = false
+    confirmRemove.value = false
+    form.value = { status: 'watchlist', rating: null, comment: '' }
+    toast.show('Película quitada de tu lista')
+  } catch (err) {
+    saveError.value = err.message || 'No se pudo quitar de tu lista.'
+  } finally {
+    removing.value = false
+  }
+}
+
+watch(
+  () => route.params.id,
+  () => {
+    inUserList.value = false
+    confirmRemove.value = false
+    form.value = { status: 'watched', rating: null, comment: '' }
+    fetchAll()
+  }
+)
+
+onMounted(fetchAll)
 </script>
-
-<style scoped>
-.hero-gradient {
-  background: linear-gradient(to right, rgba(249, 249, 251, 1) 30%, rgba(249, 249, 251, 0.8) 50%, rgba(249, 249, 251, 0) 100%);
-}
-
-@media (max-width: 768px) {
-  .hero-gradient {
-    background: linear-gradient(to top, #f9f9fb 0%, rgba(249, 249, 251, 0.8) 40%, transparent 70%, rgba(249, 249, 251, 0.2) 100%);
-  }
-}
-
-@keyframes ken-burns {
-  0% { transform: scale(1.0); }
-  100% { transform: scale(1.1); }
-}
-
-.ken-burns {
-  animation: ken-burns 20s ease-in-out infinite alternate;
-}
-
-@keyframes soft-pulse {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(184, 0, 11, 0.4); }
-  70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(184, 0, 11, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(184, 0, 11, 0); }
-}
-
-.animate-pulse-match {
-  animation: soft-pulse 3s infinite;
-}
-
-.reveal {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: all 0.8s cubic-bezier(0.2, 1, 0.3, 1);
-}
-
-.reveal.active {
-  opacity: 1;
-  transform: translateY(0);
-}
-</style>

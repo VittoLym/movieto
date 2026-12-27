@@ -1,82 +1,74 @@
 import { ref, computed } from 'vue'
 import { auth, getToken, setToken, removeToken } from '../services/api'
-import { useRouter } from 'vue-router'
 
 const user = ref(null)
-const isAuthenticated = computed(() => !!user.value)
+const isAuthenticated = computed(() => Boolean(user.value && getToken()))
 
-export function useAuth() {
-  const router = useRouter()
-
-  // Cargar usuario desde el token guardado
-  const loadUserFromToken = async () => {
-    const token = getToken()
-    if (!token) return null
-    
-    try {
-      // Aquí podrías hacer un fetch a /users/me
-      // Por ahora usamos el usuario guardado en localStorage
-      const savedUser = localStorage.getItem('user')
-      if (savedUser) {
-        user.value = JSON.parse(savedUser)
-        return user.value
-      }
-    } catch (error) {
-      console.error('Error loading user:', error)
-      removeToken()
-      localStorage.removeItem('user')
-    }
+function restoreSession() {
+  const token = getToken()
+  if (!token) {
+    user.value = null
     return null
   }
+  try {
+    const savedUser = localStorage.getItem('user')
+    if (savedUser) {
+      user.value = JSON.parse(savedUser)
+      return user.value
+    }
+  } catch {
+    removeToken()
+    localStorage.removeItem('user')
+    user.value = null
+  }
+  return null
+}
 
-  // Registrar
+restoreSession()
+
+export function useAuth() {
   const register = async (userData) => {
     try {
       const response = await auth.register(userData)
-      const { token, user: userDataResponse } = response
-      
-      setToken(token, userData.rememberMe || false)
-      user.value = userDataResponse
-      localStorage.setItem('user', JSON.stringify(userDataResponse))
-      
-      return { success: true, user: userDataResponse }
-    } catch (error) {
-      return { success: false, error: error.message }
+      const { token, user: profile } = response || {}
+      if (!token) {
+        return { success: false, error: 'Respuesta inesperada del servidor.' }
+      }
+      setToken(token, Boolean(userData.rememberMe))
+      user.value = profile || { name: userData.name, email: userData.email }
+      localStorage.setItem('user', JSON.stringify(user.value))
+      return { success: true, user: user.value }
+    } catch (err) {
+      return { success: false, error: err.message, kind: err.kind }
     }
   }
 
-  // Iniciar sesión
   const login = async (credentials) => {
     try {
       const response = await auth.login(credentials)
-      const { token, user: userDataResponse } = response
-      
-      setToken(token, credentials.rememberMe || false)
-      user.value = userDataResponse
-      localStorage.setItem('user', JSON.stringify(userDataResponse))
-      
-      return { success: true, user: userDataResponse }
-    } catch (error) {
-      return { success: false, error: error.message }
+      const { token, user: profile } = response || {}
+      if (!token) {
+        return { success: false, error: 'Respuesta inesperada del servidor.' }
+      }
+      setToken(token, Boolean(credentials.rememberMe))
+      user.value = profile || { email: credentials.email }
+      localStorage.setItem('user', JSON.stringify(user.value))
+      return { success: true, user: user.value }
+    } catch (err) {
+      return { success: false, error: err.message, kind: err.kind }
     }
   }
 
-  // Cerrar sesión
   const logout = () => {
     removeToken()
     localStorage.removeItem('user')
     user.value = null
-    router.push('/login')
   }
 
-  // Actualizar usuario
   const updateUser = (updatedData) => {
-    user.value = { ...user.value, ...updatedData }
+    user.value = { ...(user.value || {}), ...updatedData }
     localStorage.setItem('user', JSON.stringify(user.value))
   }
-
-  // Cargar usuario al iniciar
-  loadUserFromToken()
 
   return {
     user,
@@ -85,6 +77,6 @@ export function useAuth() {
     login,
     logout,
     updateUser,
-    loadUserFromToken
+    loadUserFromToken: restoreSession,
   }
 }
